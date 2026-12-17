@@ -5,6 +5,7 @@
 
 from unittest.mock import patch
 
+from odoo.addons.base.models.res_partner import ResPartner
 from odoo.tests import TransactionCase
 
 
@@ -136,3 +137,37 @@ class CompanyCase(TransactionCase):
         self.assertFalse(company.firstname)
         self.assertEqual(person.firstname, "Fïrst")
         self.assertEqual(person.lastname, "Läst")
+
+
+class CreateBatchCase(TransactionCase):
+    def test_batch_preserves_order_and_uses_one_parent_create(self):
+        values = [
+            {"name": "First Person"},
+            {"firstname": "Second", "lastname": "Person", "name": "Ignored"},
+            {"name": "Company Name", "vat": "BE0477472701"},
+        ]
+        original = [dict(vals) for vals in values]
+        create = ResPartner.create
+        with patch.object(ResPartner, "create", autospec=True, side_effect=create) as parent:
+            partners = self.env["res.partner"].with_context(
+                default_name="Unused Default"
+            ).create(values)
+        self.assertEqual(parent.call_count, 1)
+        self.assertEqual(partners.mapped("name"), ["First Person", "Second Person", "Company Name"])
+        self.assertEqual(partners[2].lastname, "Company Name")
+        self.assertFalse(partners[2].firstname)
+        self.assertEqual(values, original)
+
+    def test_mail_import_preserves_batching(self):
+        create = ResPartner.create
+        with patch.object(ResPartner, "create", autospec=True, side_effect=create) as parent:
+            partners = self.env["res.partner"]._find_or_create_from_emails([
+                "First Person <first@example.invalid>",
+                "Second Person <second@example.invalid>",
+                "First Person <first@example.invalid>",
+            ])
+        self.assertEqual(parent.call_count, 1)
+        self.assertEqual(partners[0], partners[2])
+        self.assertNotEqual(partners[0], partners[1])
+        self.assertEqual(partners[0].firstname, "First")
+        self.assertEqual(partners[1].lastname, "Person")

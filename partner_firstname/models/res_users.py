@@ -14,8 +14,16 @@ class ResUsers(models.Model):
         records = self.browse()
         for record in self:
             default = dict(default_)
-            if ("name" not in default) and ("partner_id" not in default):
-                default["name"] = self.env._("%(name)s (copy)", name=record.name)
+            if "name" not in default and "partner_id" not in default:
+                if "firstname" in default or "lastname" in default:
+                    # res.users.name is a writable related field. A stale copy
+                    # suffix would overwrite the new partner's split name.
+                    default["name"] = record.partner_id._get_computed_name(
+                        default.get("lastname", record.lastname),
+                        default.get("firstname", record.firstname),
+                    )
+                else:
+                    default["name"] = self.env._("%(name)s (copy)", name=record.name)
             if "login" not in default:
                 default["login"] = self.env._("%(login)s (copy)", login=record.login)
             if (

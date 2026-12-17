@@ -3,9 +3,17 @@
 This maintenance branch is based on [OCA/partner-contact at 9c28e783d](https://github.com/OCA/partner-contact/tree/9c28e783d89df338a063c55b45d8f22eb5ae2de4).
 The original copyright notices and module licenses apply.
 
-The 20.0 branch already includes `partner_firstname` and
-`partner_contact_access_link`. They remain upstream versions. The following
-modules add external map navigation, partner relations and company groups.
+The upstream branch includes `partner_firstname` and
+`partner_contact_access_link`. The latter stays unchanged. This fork of
+`partner_firstname` (20.0.1.0.1) depends on Mail so Odoo can initialize
+its contact parser before the stricter split-name constraints apply.
+It preserves batched contact imports and their order, including per-record
+name defaults. Copying a user with explicit first or last names keeps those
+names on the related contact. Use a fresh database to test installation
+order as well as a module update to exercise existing contacts.
+
+The following modules add external map navigation, partner relations and
+company groups.
 
 For upgrades from 18.0, install Odoo's upgrade utilities first. The relation
 migration renames both sides of the relation type and category fields and

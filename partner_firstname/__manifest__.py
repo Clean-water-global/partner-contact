@@ -6,7 +6,7 @@
 {
     "name": "Partner first name and last name",
     "summary": "Split first name and last name for non company partners",
-    "version": "20.0.1.0.0",
+    "version": "20.0.1.0.1",
     "author": "Camptocamp, "
     "Grupo ESOC Ingeniería de Servicios, "
     "Tecnativa, "
@@ -19,7 +19,7 @@
     "license": "AGPL-3",
     "category": "Extra Tools",
     "website": "https://github.com/OCA/partner-contact",
-    "depends": ["base_setup"],
+    "depends": ["base_setup", "mail"],
     "post_init_hook": "post_init_hook",
     "data": [
         "data/ir_config_parameter.xml",

@@ -4,6 +4,7 @@
 # Copyright 2024 Simone Rubino - Aion Tech
 # License AGPL-3.0 or later (http://www.gnu.org/licenses/agpl.html).
 import logging
+from itertools import groupby
 
 from odoo import api, fields, models
 
@@ -46,46 +47,40 @@ class ResPartner(models.Model):
 
     @api.model_create_multi
     def create(self, vals_list):
-        """Add inverted names at creation if unavailable. Also, remove the full name
-        from `vals` and context if the partner is an individual and is being created
-        with any name fields, as the name must be computed from the provided name parts;
-        otherwise, the name fields will be computed from the `name` again, when calling
-        its inverse method.
+        """Split names before handing one batch to the mail contact importer.
 
-        Note that, to avoid deleting the 'default_name' context for all partners when
-        it's not appropriate, we must call `create` for each partner individually with
-        the correct context.
+        Explicit names consume default_name, while an explicit null can leave it
+        in the context. Keep adjacent records with the same defaults together
+        and preserve the original order of the returned recordset.
         """
-        created_partners = self.browse()
-        for vals in vals_list:
-            partner_context = dict(self.env.context)
+        prepared = []
+        for original in vals_list:
+            vals = dict(original)
             is_company = self._get_is_company_from_vals(vals)
+            name = vals.get("name", self.env.context.get("default_name"))
             if not is_company and self.name_fields_in_vals(vals) and "name" in vals:
-                del vals["name"]
-                partner_context.pop("default_name", None)
+                vals.pop("name")
+                consume_default = True
+            elif name is not None:
+                inverted = self._get_inverse_name(
+                    self._get_whitespace_cleaned_name(name), is_company
+                )
+                for key, value in inverted.items():
+                    if "name" in vals or not vals.get(key) or self.env.context.get("copy"):
+                        vals[key] = value
+                vals.pop("name", None)
+                consume_default = True
             else:
-                name = vals.get("name", partner_context.get("default_name"))
-                if name is not None:
-                    # Calculate the split fields
-                    inverted = self._get_inverse_name(
-                        self._get_whitespace_cleaned_name(name), is_company
-                    )
-                    for key, value in inverted.items():
-                        if (
-                            "name" in vals
-                            or not vals.get(key)
-                            or partner_context.get("copy")
-                        ):
-                            vals[key] = value
+                consume_default = False
+            prepared.append((consume_default and "default_name" in self.env.context, vals))
 
-                    # Remove the combined fields
-                    vals.pop("name", None)
-                    partner_context.pop("default_name", None)
-            # pylint: disable=W8121
-            created_partners |= super(
-                ResPartner, self.with_context(partner_context)
-            ).create([vals])
-        return created_partners
+        without_default = dict(self.env.context)
+        without_default.pop("default_name", None)
+        partners = self.browse()
+        for consumed, batch in groupby(prepared, key=lambda pair: pair[0]):
+            model = self.with_context(without_default) if consumed else self
+            partners += super(ResPartner, model).create([vals for _, vals in batch])
+        return partners
 
     @api.model
     def _get_is_company_from_vals(self, vals):
