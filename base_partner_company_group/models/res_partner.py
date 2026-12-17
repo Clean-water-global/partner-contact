@@ -16,7 +16,7 @@ class Contact(models.Model):
     company_group_member_ids = fields.One2many(
         comodel_name="res.partner",
         inverse_name="company_group_id",
-        string="Company group members",
+        string="Members of company group",
     )
 
     def _commercial_fields(self):

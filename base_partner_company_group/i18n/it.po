@@ -27,7 +27,7 @@ msgstr "Azienda capogruppo"
 #: model:ir.actions.act_window,name:base_partner_company_group.action_open_group_members
 #: model:ir.model.fields,field_description:base_partner_company_group.field_res_partner__company_group_member_ids
 #: model:ir.model.fields,field_description:base_partner_company_group.field_res_users__company_group_member_ids
-msgid "Company group members"
+msgid "Members of company group"
 msgstr "Membri gruppo azienda"
 
 #. module: base_partner_company_group
