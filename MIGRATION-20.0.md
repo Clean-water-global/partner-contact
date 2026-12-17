@@ -21,6 +21,13 @@ lets the module rebuild its SQL views. Review the relation counts and both
 directions of linked partners after updating. Company groups cover contacts,
 sale orders, invoices and CRM leads.
 
+The contextual members action follows the ordinary Contacts and Customers
+actions in English name order so a direct contact link opens a form.
+Invoice Analysis extends `_select_list` with the move's stored company group.
+Check filtering, grouping and totals with both grouped and ungrouped partners.
+The group on a draft invoice should follow a change on the contact.
+
+
 ## Source revisions
 
 | Module | Original source | Version in this fork |
