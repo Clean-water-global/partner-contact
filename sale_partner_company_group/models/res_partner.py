@@ -28,8 +28,10 @@ class Contact(models.Model):
             }
         return res
 
+    # website_sale has its own onchange for open carts. Register a separate
+    # handler so both warnings work regardless of the module loading order.
     @api.onchange("property_product_pricelist")
-    def _onchange_property_product_pricelist(self):
+    def _onchange_company_group_pricelist(self):
         res = self._onchange_company_group_id()
         if (
             not res

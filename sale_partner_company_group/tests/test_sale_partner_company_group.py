@@ -45,7 +45,7 @@ class TestSalePartnerCompanyGroup(BaseCommon):
 
     def test_01_change_pricelist_partner(self):
         self.partner1.property_product_pricelist = self.pricelist2
-        res = self.partner1._onchange_property_product_pricelist()
+        res = self.partner1._onchange_company_group_pricelist()
         self.assertEqual(
             {
                 "warning": {
@@ -58,7 +58,7 @@ class TestSalePartnerCompanyGroup(BaseCommon):
             res,
         )
         self.partner1.property_product_pricelist = self.pricelist1
-        res = self.partner1._onchange_property_product_pricelist()
+        res = self.partner1._onchange_company_group_pricelist()
         self.assertEqual({}, res)
 
     def test_02_change_company_group_partner(self):
@@ -81,7 +81,7 @@ class TestSalePartnerCompanyGroup(BaseCommon):
 
     def test_03_change_pricelist_company_group(self):
         self.company_group1.property_product_pricelist = self.pricelist2
-        res = self.company_group1._onchange_property_product_pricelist()
+        res = self.company_group1._onchange_company_group_pricelist()
         self.assertEqual(
             {
                 "warning": {
@@ -94,7 +94,7 @@ class TestSalePartnerCompanyGroup(BaseCommon):
             res,
         )
         self.partner1.property_product_pricelist = self.pricelist2
-        res = self.company_group1._onchange_property_product_pricelist()
+        res = self.company_group1._onchange_company_group_pricelist()
         self.assertEqual(
             {
                 "warning": {
@@ -107,5 +107,20 @@ class TestSalePartnerCompanyGroup(BaseCommon):
             res,
         )
         self.partner2.property_product_pricelist = self.pricelist2
-        res = self.company_group1._onchange_property_product_pricelist()
+        res = self.company_group1._onchange_company_group_pricelist()
         self.assertEqual({}, res)
+
+    def test_company_warning_is_registered_alongside_other_onchanges(self):
+        partner = self.partner1
+        partner.property_product_pricelist = self.pricelist2
+        result = {"warnings": set()}
+        partner._apply_onchange_methods("property_product_pricelist", result)
+        self.assertTrue(
+            any("Company Group 01" in msg for _, msg, _ in result["warnings"])
+        )
+        if "website_id" in self.env["sale.order"]._fields:
+            # When the shop is loaded, it must retain its own open-cart check.
+            methods = partner._onchange_methods["property_product_pricelist"]
+            self.assertIn(
+                partner._onchange_property_product_pricelist.__func__, methods
+            )
